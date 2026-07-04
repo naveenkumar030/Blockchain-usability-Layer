@@ -1,0 +1,290 @@
+import React, { useState } from 'react';
+
+export default function TransactionCenter({ ledger, searchQuery }) {
+  const [typeFilter, setTypeFilter] = useState('All');
+  const [inspectingTx, setInspectingTx] = useState(null);
+
+  // Filters types
+  const filters = ['All', 'Transfers', 'Contracts', 'Gas Sponsor'];
+
+  // Handle Export CSV
+  const handleExportCSV = () => {
+    const headers = ['Tx Hash', 'Type', 'Asset', 'Amount', 'From', 'To', 'Status', 'Gas Paid', 'Time'];
+    const rows = ledger.map(tx => [
+      tx.hash,
+      tx.type,
+      tx.asset,
+      tx.amount,
+      tx.from,
+      tx.to,
+      tx.status,
+      tx.gas,
+      tx.time
+    ]);
+
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `nexus_ledger_${Date.now()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Filter logs
+  const filteredLedger = ledger.filter(tx => {
+    const matchesSearch = 
+      tx.hash.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      tx.from.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      tx.to.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      tx.asset.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesType = 
+      typeFilter === 'All' || 
+      (typeFilter === 'Transfers' && tx.type === 'Transfer') ||
+      (typeFilter === 'Contracts' && tx.type === 'Contract Deploy') ||
+      (typeFilter === 'Gas Sponsor' && tx.type === 'Gas Sponsor');
+
+    return matchesSearch && matchesType;
+  });
+
+  const getStatusBadge = (status) => {
+    switch (status.toLowerCase()) {
+      case 'completed':
+        return 'bg-success/10 text-success border-success/20 dark:bg-success/20';
+      case 'pending':
+        return 'bg-warning/10 text-warning border-warning/20 animate-pulse dark:bg-warning/20';
+      case 'failed':
+      default:
+        return 'bg-error/10 text-error border-error/20 dark:bg-error/20';
+    }
+  };
+
+  return (
+    <div className="relative animate-in fade-in slide-in-from-bottom-2 duration-300">
+      
+      {/* Welcome Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-8">
+        <div>
+          <h2 className="font-headline-xl text-headline-xl text-on-surface dark:text-white">Transaction Center</h2>
+          <p className="text-body-lg text-on-surface-variant dark:text-inverse-on-surface/75">
+            Enterprise transaction ledger for safe multi-sig assets and contract state changes.
+          </p>
+        </div>
+        
+        <div className="flex gap-2">
+          <button
+            onClick={handleExportCSV}
+            className="flex items-center gap-2 px-4 py-2.5 bg-surface border border-border rounded-xl text-label-md text-on-surface-variant hover:bg-surface-container-low transition-all dark:bg-white/5 dark:border-white/10 dark:text-white"
+          >
+            <span className="material-symbols-outlined text-[20px]">download</span>
+            Export Ledger CSV
+          </button>
+        </div>
+      </div>
+
+      {/* Filter and Ledger Table Card */}
+      <div className="bg-surface border border-border rounded-xl overflow-hidden dark:bg-inverse-surface dark:border-white/10">
+        
+        <div className="p-gutter border-b border-border flex justify-between items-center bg-surface-bright dark:bg-white/5 dark:border-white/10">
+          <span className="font-semibold text-label-md text-on-surface dark:text-white">Treasury Operation History</span>
+          
+          <div className="flex gap-1.5 bg-surface-container/60 p-1 rounded-lg dark:bg-black/20">
+            {filters.map((f) => (
+              <button
+                key={f}
+                onClick={() => setTypeFilter(f)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                  typeFilter === f
+                    ? 'bg-surface text-primary shadow-sm dark:bg-white/10 dark:text-white'
+                    : 'text-on-surface-variant hover:text-on-surface dark:text-inverse-on-surface/55'
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Ledger Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead className="bg-surface-container-low dark:bg-white/5 border-b border-border dark:border-white/10">
+              <tr>
+                <th className="px-gutter py-4 text-label-sm text-outline uppercase tracking-wider dark:text-inverse-on-surface/50">Transaction Hash</th>
+                <th className="px-gutter py-4 text-label-sm text-outline uppercase tracking-wider dark:text-inverse-on-surface/50">Type</th>
+                <th className="px-gutter py-4 text-label-sm text-outline uppercase tracking-wider dark:text-inverse-on-surface/50">Value / Asset</th>
+                <th className="px-gutter py-4 text-label-sm text-outline tracking-wider dark:text-inverse-on-surface/50 uppercase">From</th>
+                <th className="px-gutter py-4 text-label-sm text-outline tracking-wider dark:text-inverse-on-surface/50 uppercase">To</th>
+                <th className="px-gutter py-4 text-label-sm text-outline uppercase tracking-wider dark:text-inverse-on-surface/50">Status</th>
+                <th className="px-gutter py-4 text-label-sm text-outline uppercase tracking-wider dark:text-inverse-on-surface/50">Age</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border dark:divide-white/10">
+              {filteredLedger && filteredLedger.length > 0 ? (
+                filteredLedger.map((tx) => (
+                  <tr 
+                    key={tx.id}
+                    onClick={() => setInspectingTx(tx)}
+                    className="hover:bg-surface-container-lowest dark:hover:bg-white/5 cursor-pointer transition-colors"
+                  >
+                    <td className="px-gutter py-4 font-mono text-xs text-primary dark:text-inverse-primary font-semibold hover:underline">
+                      {tx.hash.slice(0, 16)}...{tx.hash.slice(-14)}
+                    </td>
+                    <td className="px-gutter py-4 text-label-sm font-semibold text-on-surface dark:text-white">
+                      {tx.type}
+                    </td>
+                    <td className="px-gutter py-4 text-label-md font-semibold text-on-surface dark:text-white">
+                      {tx.type === 'Contract Deploy' ? (
+                        <span className="text-outline font-mono text-[11px] bg-surface-container/50 px-2 py-0.5 rounded border border-border/40 dark:bg-white/5 dark:border-white/5">{tx.asset}</span>
+                      ) : (
+                        `${tx.amount.toLocaleString()} ${tx.asset}`
+                      )}
+                    </td>
+                    <td className="px-gutter py-4 text-label-sm text-on-surface-variant dark:text-inverse-on-surface/75 truncate max-w-[120px]" title={tx.from}>
+                      {tx.from}
+                    </td>
+                    <td className="px-gutter py-4 text-label-sm text-on-surface-variant dark:text-inverse-on-surface/75 truncate max-w-[120px]" title={tx.to}>
+                      {tx.to}
+                    </td>
+                    <td className="px-gutter py-4">
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 border rounded-lg text-xs font-semibold ${getStatusBadge(tx.status)}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${
+                          tx.status === 'Completed' ? 'bg-success' : tx.status === 'Pending' ? 'bg-warning' : 'bg-danger'
+                        }`}></span>
+                        {tx.status}
+                      </span>
+                    </td>
+                    <td className="px-gutter py-4 text-label-sm text-on-surface-variant dark:text-inverse-on-surface/40">
+                      {tx.time}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="7" className="px-gutter py-8 text-center text-on-surface-variant dark:text-inverse-on-surface/50">
+                    No matching operations found in ledger index.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Inspecting Transaction Slide-Over Drawer */}
+      {inspectingTx && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div 
+            onClick={() => setInspectingTx(null)}
+            className="absolute inset-0 bg-on-surface/30 backdrop-blur-xs transition-opacity"
+          />
+
+          <div className="relative w-full max-w-lg h-full bg-surface border-l border-border dark:bg-inverse-surface dark:border-white/10 shadow-2xl p-6 overflow-y-auto flex flex-col justify-between animate-in slide-in-from-right duration-300">
+            <div>
+              <div className="flex justify-between items-center mb-6 pb-4 border-b border-border dark:border-white/10">
+                <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white flex items-center gap-2">
+                  <span className="material-symbols-outlined text-primary dark:text-inverse-primary">receipt</span>
+                  Transaction Details
+                </h3>
+                <button 
+                  onClick={() => setInspectingTx(null)}
+                  className="text-on-surface-variant hover:text-on-surface dark:text-inverse-on-surface/50 dark:hover:text-white"
+                >
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
+
+              <div className="space-y-5 text-xs text-on-surface dark:text-white">
+                
+                <div className="bg-surface-bright dark:bg-white/5 border border-border/50 dark:border-white/5 p-4 rounded-xl">
+                  <span className="block text-outline font-semibold mb-1">Transaction Hash</span>
+                  <code className="block select-all font-mono text-[11px] break-all text-primary dark:text-inverse-primary leading-tight">
+                    {inspectingTx.hash}
+                  </code>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="bg-surface-bright dark:bg-white/5 border border-border/50 dark:border-white/5 p-4 rounded-xl">
+                    <span className="block text-outline font-semibold mb-1">Method Type</span>
+                    <span className="font-bold text-sm">{inspectingTx.type}</span>
+                  </div>
+                  <div className="bg-surface-bright dark:bg-white/5 border border-border/50 dark:border-white/5 p-4 rounded-xl">
+                    <span className="block text-outline font-semibold mb-1">Settled Status</span>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border ${getStatusBadge(inspectingTx.status)}`}>
+                      {inspectingTx.status}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-surface-bright dark:bg-white/5 border border-border/50 dark:border-white/5 p-4 rounded-xl space-y-3">
+                  <div className="flex justify-between items-center pb-2 border-b border-border/30 dark:border-white/5">
+                    <span className="text-outline font-semibold">From Account</span>
+                    <span className="font-semibold">{inspectingTx.from}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-outline font-semibold">To Address</span>
+                    <span className="font-semibold truncate max-w-[200px]" title={inspectingTx.to}>{inspectingTx.to}</span>
+                  </div>
+                </div>
+
+                <div className="bg-surface-bright dark:bg-white/5 border border-border/50 dark:border-white/5 p-4 rounded-xl space-y-3">
+                  <div className="flex justify-between items-center pb-2 border-b border-border/30 dark:border-white/5">
+                    <span className="text-outline font-semibold">Gas Paid</span>
+                    <span className="font-mono">{inspectingTx.gas} ETH</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-outline font-semibold">Confirmations Block</span>
+                    <span className="font-semibold">{inspectingTx.status === 'Completed' ? '128 Blocks (Finalized)' : inspectingTx.status === 'Pending' ? '0 Blocks' : 'Failed'}</span>
+                  </div>
+                </div>
+
+                {inspectingTx.error && (
+                  <div className="bg-error/10 border border-error/20 p-4 rounded-xl">
+                    <span className="block text-error font-bold mb-1">Execution Revert Reason</span>
+                    <p className="font-semibold text-error text-[11px]">{inspectingTx.error}</p>
+                  </div>
+                )}
+
+                <div>
+                  <span className="block text-outline font-semibold mb-1.5">Consensus Signatures (Ed25519)</span>
+                  <pre className="p-3 bg-black/5 dark:bg-black/45 rounded-lg font-mono text-[10px] text-on-surface dark:text-inverse-primary leading-tight select-all">
+                    {JSON.stringify({
+                      multisigPolicy: "2-of-3",
+                      signatures: [
+                        { admin: "VaultAdmin_1", r: "0x8f5a...", s: "0x2bc1...", v: 27 },
+                        { admin: "VaultAdmin_2", r: "0x42f0...", s: "0xbb19...", v: 28 }
+                      ]
+                    }, null, 2)}
+                  </pre>
+                </div>
+
+              </div>
+            </div>
+
+            <div className="pt-6 border-t border-border dark:border-white/10 mt-6 flex gap-3">
+              <a 
+                href={`https://etherscan.io/tx/${inspectingTx.hash}`} 
+                target="_blank" 
+                rel="noreferrer"
+                className="flex-1 py-2.5 bg-primary text-white text-center text-xs font-semibold rounded-xl hover:opacity-90 active:scale-[0.98] transition-all dark:bg-surface-tint"
+              >
+                View on Block Explorer
+              </a>
+              <button 
+                onClick={() => setInspectingTx(null)}
+                className="px-4 py-2.5 border border-border rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low transition-all dark:border-white/10"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
