@@ -1,0 +1,38 @@
+services:
+  # Backend API
+  - type: web
+    name: blockchain-backend
+    env: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      # Secrets that must be securely added in the Render dashboard:
+      - key: MONGO_URI
+        sync: false
+      - key: FREE_CRYPTO_API_KEY
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_SERVER
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_USER
+        value: mruhevents@gmail.com
+
+  # Frontend Static Site
+  - type: web # Note: Render Blueprint currently requires 'web' type for docker/node services. We can use static_site.
+  # Let's use the static_site type for Vite
+  - type: static_site
+    name: blockchain-frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: 22.0.0
+      # You can point this to your backend service once it's created
+      - key: VITE_API_URL
+        value: https://blockchain-backend.onrender.com
