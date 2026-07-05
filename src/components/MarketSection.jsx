@@ -13,19 +13,20 @@ export default function MarketSection() {
       try {
         const freshAssets = await getAssets();
         
-        // Compute price flash directions by comparing values
-        setPriceFlash(prev => {
-          const flashes = {};
-          freshAssets.forEach(newAsset => {
-            const oldAsset = assets.find(a => a.id === newAsset.id);
-            if (oldAsset && oldAsset.price !== newAsset.price) {
-              flashes[newAsset.id] = newAsset.price > oldAsset.price ? 'up' : 'down';
-            }
+        // Compute price flash directions by comparing values safely within functional update
+        setAssets(prevAssets => {
+          setPriceFlash(prev => {
+            const flashes = {};
+            freshAssets.forEach(newAsset => {
+              const oldAsset = prevAssets.find(a => a.id === newAsset.id);
+              if (oldAsset && oldAsset.price !== newAsset.price) {
+                flashes[newAsset.id] = newAsset.price > oldAsset.price ? 'up' : 'down';
+              }
+            });
+            return flashes;
           });
-          return flashes;
+          return freshAssets;
         });
-
-        setAssets(freshAssets);
 
         // Reset flashes after 1 second
         const timeout = setTimeout(() => {
@@ -43,7 +44,7 @@ export default function MarketSection() {
     // Poll every 3 seconds
     const interval = setInterval(fetchAssets, 3000);
     return () => clearInterval(interval);
-  }, [assets]);
+  }, []);
 
   // Handle Sort
   const handleSort = (field) => {
@@ -111,65 +112,74 @@ export default function MarketSection() {
               className="text-xs px-2.5 py-1.5 rounded-lg border border-border bg-surface dark:bg-black/20 dark:border-white/10 dark:text-white outline-none focus:border-primary"
             />
           </div>
-          <table className="w-full text-left">
-            <thead className="bg-surface-container-low dark:bg-white/5">
-              <tr>
-                <th 
-                  onClick={() => handleSort('symbol')}
-                  className="px-4 py-2.5 text-label-sm text-outline uppercase cursor-pointer hover:text-on-surface dark:text-inverse-on-surface/50 dark:hover:text-white"
-                >
-                  Asset {sortField === 'symbol' && (sortOrder === 'asc' ? '↑' : '↓')}
-                </th>
-                <th 
-                  onClick={() => handleSort('price')}
-                  className="px-4 py-2.5 text-label-sm text-outline uppercase cursor-pointer hover:text-on-surface dark:text-inverse-on-surface/50 dark:hover:text-white"
-                >
-                  Price {sortField === 'price' && (sortOrder === 'asc' ? '↑' : '↓')}
-                </th>
-                <th 
-                  onClick={() => handleSort('change24h')}
-                  className="px-4 py-2.5 text-label-sm text-outline uppercase cursor-pointer hover:text-on-surface dark:text-inverse-on-surface/50 dark:hover:text-white"
-                >
-                  24h {sortField === 'change24h' && (sortOrder === 'asc' ? '↑' : '↓')}
-                </th>
-                <th className="px-4 py-2.5 text-label-sm text-outline uppercase dark:text-inverse-on-surface/50">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border dark:divide-white/10">
-              {sortedAssets.map((asset) => {
-                const flash = priceFlash[asset.id];
-                return (
-                  <tr key={asset.id} className="hover:bg-surface-container-lowest dark:hover:bg-white/5 transition-colors">
-                    <td className="px-4 py-3 font-semibold text-on-surface dark:text-white">
-                      {asset.symbol}
-                      <span className="text-[10px] block font-normal text-on-surface-variant dark:text-inverse-on-surface/40">{asset.name}</span>
-                    </td>
-                    <td className={`px-4 py-3 text-label-md transition-all duration-300 font-medium ${
-                      flash === 'up' ? 'text-success scale-105' : flash === 'down' ? 'text-danger scale-105' : 'text-on-surface dark:text-white'
-                    }`}>
-                      ${asset.price < 5 ? asset.price.toFixed(4) : asset.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                    </td>
-                    <td className={`px-4 py-3 text-label-sm font-semibold ${
-                      asset.change24h >= 0 ? 'text-success' : 'text-danger'
-                    }`}>
-                      {asset.change24h >= 0 ? `+${asset.change24h}%` : `${asset.change24h}%`}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                        asset.recommendation.includes('Buy')
-                          ? 'bg-primary/10 text-primary dark:bg-inverse-primary/20 dark:text-inverse-primary'
-                          : asset.recommendation === 'Hold'
-                          ? 'bg-surface-container text-on-surface-variant dark:bg-white/10 dark:text-white/75'
-                          : 'bg-error/10 text-error'
+          <div className="max-h-[420px] overflow-y-auto pr-0.5">
+            <table className="w-full text-left">
+              <thead className="bg-surface-container-low dark:bg-inverse-surface sticky top-0 z-10 shadow-sm">
+                <tr>
+                  <th 
+                    onClick={() => handleSort('symbol')}
+                    className="px-4 py-2.5 text-label-sm text-outline uppercase cursor-pointer hover:text-on-surface dark:text-inverse-on-surface/50 dark:hover:text-white"
+                  >
+                    Asset {sortField === 'symbol' && (sortOrder === 'asc' ? '↑' : '↓')}
+                  </th>
+                  <th 
+                    onClick={() => handleSort('price')}
+                    className="px-4 py-2.5 text-label-sm text-outline uppercase cursor-pointer hover:text-on-surface dark:text-inverse-on-surface/50 dark:hover:text-white"
+                  >
+                    Price {sortField === 'price' && (sortOrder === 'asc' ? '↑' : '↓')}
+                  </th>
+                  <th 
+                    onClick={() => handleSort('change24h')}
+                    className="px-4 py-2.5 text-label-sm text-outline uppercase cursor-pointer hover:text-on-surface dark:text-inverse-on-surface/50 dark:hover:text-white"
+                  >
+                    24h {sortField === 'change24h' && (sortOrder === 'asc' ? '↑' : '↓')}
+                  </th>
+                  <th className="px-4 py-2.5 text-label-sm text-outline uppercase dark:text-inverse-on-surface/50">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border dark:divide-white/10">
+                {sortedAssets.map((asset) => {
+                  const flash = priceFlash[asset.id];
+                  return (
+                    <tr key={asset.id} className="hover:bg-surface-container-lowest dark:hover:bg-white/5 transition-colors">
+                      <td className="px-4 py-3 font-semibold text-on-surface dark:text-white">
+                        {asset.symbol}
+                        <span className="text-[10px] block font-normal text-on-surface-variant dark:text-inverse-on-surface/40">{asset.name}</span>
+                      </td>
+                      <td className={`px-4 py-3 text-label-md transition-all duration-300 font-medium ${
+                        flash === 'up' ? 'text-success scale-105' : flash === 'down' ? 'text-danger scale-105' : 'text-on-surface dark:text-white'
                       }`}>
-                        {asset.recommendation}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        ${asset.price ? (
+                          asset.price < 0.01 
+                            ? asset.price.toFixed(8) 
+                            : (asset.price < 5 
+                              ? asset.price.toFixed(4) 
+                              : asset.price.toLocaleString(undefined, { minimumFractionDigits: 2 })
+                            )
+                        ) : '0.00'}
+                      </td>
+                      <td className={`px-4 py-3 text-label-sm font-semibold ${
+                        asset.change24h >= 0 ? 'text-success' : 'text-danger'
+                      }`}>
+                        {asset.change24h >= 0 ? `+${asset.change24h}%` : `${asset.change24h}%`}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                          asset.recommendation.includes('Buy')
+                            ? 'bg-primary/10 text-primary dark:bg-inverse-primary/20 dark:text-inverse-primary'
+                            : asset.recommendation === 'Hold'
+                            ? 'bg-surface-container text-on-surface-variant dark:bg-white/10 dark:text-white/75'
+                            : 'bg-error/10 text-error'
+                        }`}>
+                          {asset.recommendation}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

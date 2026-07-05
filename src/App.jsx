@@ -14,9 +14,11 @@ import DashboardView from './components/DashboardView';
 import SecurityCenter from './components/SecurityCenter';
 import WalletManagement from './components/WalletManagement';
 import TransactionCenter from './components/TransactionCenter';
+import SmartContractsHub from './components/SmartContractsHub';
 
 // Auth Page
 import AuthPage from './components/AuthPage';
+import ProfileView from './components/ProfileView';
 
 // API services
 import { getMetrics, getLogs, getLedger, createLog } from './api';
@@ -171,6 +173,7 @@ export default function App() {
         toggleDarkMode={toggleDarkMode}
         onLogout={handleLogout}
         userProfile={user}
+        onProfileClick={() => setActiveTab('profile')}
       />
 
       {/* Main Content Layout */}
@@ -235,7 +238,7 @@ export default function App() {
 
             {/* Bento Grid */}
             <div className="grid grid-cols-12 gap-6">
-              <AcquisitionChart />
+              <AcquisitionChart totalUsers={metrics.total_users} />
               <SystemHealth />
               <ActivityHeatmap />
               <MarketSection />
@@ -252,6 +255,12 @@ export default function App() {
 
         {/* Transaction Center Subpage */}
         {activeTab === 'transactions' && <TransactionCenter ledger={ledger} searchQuery={searchQuery} />}
+
+        {/* Smart Contracts Hub Subpage */}
+        {activeTab === 'contracts' && <SmartContractsHub />}
+
+        {/* Profile Subpage */}
+        {activeTab === 'profile' && <ProfileView user={user} setUser={setUser} />}
 
         {/* Placeholder screens for other tabs */}
         {activeTab === 'apps' && (

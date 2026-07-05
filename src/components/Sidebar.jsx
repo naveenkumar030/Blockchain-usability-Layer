@@ -5,8 +5,10 @@ const navItems = [
   { id: 'security', label: 'Security Center', icon: 'security' },
   { id: 'wallets', label: 'Wallet Management', icon: 'account_balance_wallet' },
   { id: 'transactions', label: 'Transaction Center', icon: 'receipt_long' },
+  { id: 'contracts', label: 'Smart Contracts', icon: 'code_blocks' },
   { id: 'apps', label: 'Connected Apps', icon: 'apps' },
   { id: 'analytics', label: 'Admin Analytics', icon: 'analytics' },
+  { id: 'profile', label: 'My Profile', icon: 'person' },
 ];
 
 export default function Sidebar({ activeTab, setActiveTab, onNewTransaction }) {

@@ -33,6 +33,16 @@ export const verifyOtp = (email, otp) => apiFetch('/api/auth/verify-otp', {
   body: JSON.stringify({ email, otp }),
 });
 
+export const forgotPassword = (email) => apiFetch('/api/auth/forgot-password', {
+  method: 'POST',
+  body: JSON.stringify({ email }),
+});
+
+export const resetPassword = (email, otp, newPassword) => apiFetch('/api/auth/reset-password', {
+  method: 'POST',
+  body: JSON.stringify({ email, otp, new_password: newPassword }),
+});
+
 export const getMetrics = () => apiFetch('/api/metrics');
 export const getHealth = () => apiFetch('/api/health');
 export const getAssets = () => apiFetch('/api/assets');
@@ -84,3 +94,22 @@ export const updateMultiSig = (policy) => apiFetch('/api/security/multisig', {
   method: 'PUT',
   body: JSON.stringify({ policy }),
 });
+
+export const getContractsCode = (name) => apiFetch(`/api/contracts/code?name=${name}`);
+export const getDeployedContracts = () => apiFetch('/api/contracts/deployed');
+
+export const compileContract = (name, settings = {}) => apiFetch('/api/contracts/compile', {
+  method: 'POST',
+  body: JSON.stringify({ name, ...settings }),
+});
+
+export const deployContract = (name, network, constructorArgs) => apiFetch('/api/contracts/deploy', {
+  method: 'POST',
+  body: JSON.stringify({ name, network, constructor_args: constructorArgs }),
+});
+
+export const interactContract = (address, method, args) => apiFetch('/api/contracts/interact', {
+  method: 'POST',
+  body: JSON.stringify({ address, method, args }),
+});
+
