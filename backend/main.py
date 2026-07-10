@@ -3,6 +3,8 @@ import random
 import urllib.request
 import json
 import time
+import os
+from pathlib import Path
 from typing import List, Optional
 from fastapi import FastAPI, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,15 +16,38 @@ from email.mime.multipart import MIMEMultipart
 from pymongo import MongoClient
 from pymongo.errors import ConnectionFailure, OperationFailure
 
-# Configuration
-FREE_CRYPTO_API_KEY = "vkxrja4w5h0pqcusou3s"
-MONGO_URI = "mongodb+srv://bodduabhishek08_db_user:W8jc5PoeN5S4Tiq3@cluster0.6ohhfzh.mongodb.net/?appName=Cluster0"
+# ---------------------------------------------------------------------------
+# Load environment variables from .env
+# Resolves .env relative to THIS file's location so the backend can be
+# started from any directory (project root, backend/, etc.)
+# ---------------------------------------------------------------------------
+try:
+    from dotenv import load_dotenv
+    # backend/main.py -> backend/ -> project root
+    _env_path = Path(__file__).resolve().parent.parent / ".env"
+    if _env_path.exists():
+        load_dotenv(dotenv_path=_env_path)
+        print(f"[OK] Loaded environment variables from {_env_path}")
+    else:
+        load_dotenv()  # fallback: search standard locations
+        print("[INFO] .env file not found at project root, using system environment variables")
+except ImportError:
+    print("[WARNING] python-dotenv not installed. Using system environment variables only.")
+
+# ---------------------------------------------------------------------------
+# Configuration — all values come from environment variables
+# Set these in your .env file at the project root (see .env.example)
+# ---------------------------------------------------------------------------
+FREE_CRYPTO_API_KEY = os.getenv("FREE_CRYPTO_API_KEY", "")
+
+# MongoDB: prefer MONGO_URI (Atlas cloud) but fall back to MONGO_URL (local/Docker)
+MONGO_URI = os.getenv("MONGO_URI") or os.getenv("MONGO_URL", "mongodb://localhost:27017/blockchain_db")
 
 # SMTP Mail Settings
-SMTP_SERVER = "smtp.gmail.com"
-SMTP_PORT = 587
-SMTP_USER = "mruhevents@gmail.com"
-SMTP_PASS = "wjvr shpb furb szjy"
+SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
+SMTP_PORT   = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER   = os.getenv("SMTP_USER", "")
+SMTP_PASS   = os.getenv("SMTP_PASS", "")
 
 # Initialize MongoDB Connection with 5s timeout to prevent thread blocks
 db_client = None
@@ -31,7 +56,13 @@ is_mongo_connected = False
 
 try:
     # Use serverSelectionTimeoutMS=5000 and bypass TLS verification to resolve TLS handshake alerts
-    db_client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000, tlsAllowInvalidCertificates=True)
+    # tlsInsecure=True is required for Python 3.13 which changed default SSL behavior
+    db_client = MongoClient(
+        MONGO_URI,
+        serverSelectionTimeoutMS=5000,
+        tlsAllowInvalidCertificates=True,
+        tlsInsecure=True,
+    )
     # Test connection
     db_client.admin.command('ping')
     db_name = "nexus_protocol"
@@ -992,7 +1023,7 @@ def update_multisig(req: PolicyRequest):
 # -----------------
 # SMART CONTRACTS API
 # -----------------
-import os
+# os already imported at top of file
 
 @app.get("/api/contracts/code")
 def get_contract_code(name: str):
@@ -1399,3 +1430,7 @@ async def telemetry_updater():
 @app.on_event("startup")
 async def startup_event():
     asyncio.create_task(telemetry_updater())
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
