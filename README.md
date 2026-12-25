@@ -160,7 +160,7 @@ venv\Scripts\python.exe -m uvicorn main:app --reload --port 8000
 ```
 
 ### MongoDB SSL handshake error on Python 3.13
-Python 3.13 changed default SSL behavior. The connection already includes `tlsInsecure=True` to work around this. If Atlas still fails, the backend falls back to in-memory user storage — all other features continue to work normally.
+MongoDB connections verify TLS certificates by default. If Atlas connections fail, configure valid CA certificates and a correct URI instead of disabling certificate verification.
 
 ### Frontend CORS errors
 The Vite dev server is pre-configured to proxy all `/api` requests to `http://localhost:8000` (see `vite.config.js`). No CORS errors should occur when running both servers locally. The backend also has `allow_origins=["*"]` for development.
