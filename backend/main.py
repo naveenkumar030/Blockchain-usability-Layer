@@ -41,13 +41,15 @@ except ImportError:
 FREE_CRYPTO_API_KEY = os.getenv("FREE_CRYPTO_API_KEY", "")
 
 # MongoDB: prefer MONGO_URI (Atlas cloud) but fall back to MONGO_URL (local/Docker)
-MONGO_URI = os.getenv("MONGO_URI") or os.getenv("MONGO_URL", "mongodb://localhost:27017/blockchain_db")
-
+MONGO_URI = os.getenv("MONGO_URI") or os.getenv("MONGO_URL")
 # SMTP Mail Settings
 SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
 SMTP_PORT   = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USER   = os.getenv("SMTP_USER", "")
 SMTP_PASS   = os.getenv("SMTP_PASS", "")
+
+if not MONGO_URI:
+    raise RuntimeError("Set MONGO_URI or MONGO_URL before starting the backend")
 
 # Initialize MongoDB Connection with 5s timeout to prevent thread blocks
 db_client = None
@@ -55,13 +57,9 @@ mongo_users_collection = None
 is_mongo_connected = False
 
 try:
-    # Use serverSelectionTimeoutMS=5000 and bypass TLS verification to resolve TLS handshake alerts
-    # tlsInsecure=True is required for Python 3.13 which changed default SSL behavior
     db_client = MongoClient(
         MONGO_URI,
         serverSelectionTimeoutMS=5000,
-        tlsAllowInvalidCertificates=True,
-        tlsInsecure=True,
     )
     # Test connection
     db_client.admin.command('ping')
